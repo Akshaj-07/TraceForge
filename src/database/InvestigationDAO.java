@@ -8,29 +8,21 @@ public class InvestigationDAO {
     private final LogEventDAO events = new LogEventDAO();
     private final IncidentDAO incidents = new IncidentDAO();
 
-    public void save(Investigation item) throws SQLException {
+    public void save(Connection db, Investigation item) throws SQLException {
         String sql = "INSERT INTO investigations (name, status, warnings) VALUES (?, ?, ?)";
-        try (Connection db = DatabaseConnection.open()) {
-            // Save the case and all its evidence together.
-            db.setAutoCommit(false);
-            try (PreparedStatement insert = db.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                insert.setString(1, item.name);
-                insert.setString(2, item.status.name());
-                insert.setString(3, String.join("\n", item.warnings));
-                insert.executeUpdate();
-                try (ResultSet keys = insert.getGeneratedKeys()) {
-                    if (!keys.next()) {
-                        throw new SQLException("Missing investigation ID");
-                    }
-                    item.id = keys.getInt(1);
+        try (PreparedStatement insert = db.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            insert.setString(1, item.name);
+            insert.setString(2, item.status.name());
+            insert.setString(3, String.join("\n", item.warnings));
+            insert.executeUpdate();
+            try (ResultSet keys = insert.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("Missing investigation ID");
                 }
-                incidents.save(db, item);
-                events.save(db, item);
-                db.commit();
-            } catch (SQLException e) {
-                db.rollback();
-                throw e;
+                item.id = keys.getInt(1);
             }
+            incidents.save(db, item);
+            events.save(db, item);
         }
     }
 
@@ -75,39 +67,11 @@ public class InvestigationDAO {
         }
     }
 
-    public boolean setStatus(int id, InvestigationStatus status) throws SQLException {
-        try (Connection db = DatabaseConnection.open();
-             PreparedStatement update = db.prepareStatement("UPDATE investigations SET status = ? WHERE id = ?")) {
-            update.setString(1, status.name());
-            update.setInt(2, id);
-            return update.executeUpdate() == 1;
-        }
-    }
-
     public boolean delete(int id) throws SQLException {
         try (Connection db = DatabaseConnection.open();
              PreparedStatement delete = db.prepareStatement("DELETE FROM investigations WHERE id = ?")) {
             delete.setInt(1, id);
             return delete.executeUpdate() == 1;
         }
-    }
-
-    public List<String> history(String user) throws SQLException {
-        String sql = "SELECT i.id, i.name, COUNT(*) AS total_events, "
-                + "COUNT(DISTINCT e.incident_no) AS total_incidents "
-                + "FROM investigations i JOIN log_events e ON i.id = e.case_id "
-                + "WHERE e.user_name = ? GROUP BY i.id, i.name ORDER BY i.id DESC";
-        List<String> result = new ArrayList<>();
-        try (Connection db = DatabaseConnection.open(); PreparedStatement query = db.prepareStatement(sql)) {
-            query.setString(1, user);
-            try (ResultSet rows = query.executeQuery()) {
-                while (rows.next()) {
-                    result.add("#" + rows.getInt("id") + "  " + rows.getString("name")
-                            + " | events: " + rows.getInt("total_events")
-                            + " | incidents: " + rows.getInt("total_incidents"));
-                }
-            }
-        }
-        return result;
     }
 }

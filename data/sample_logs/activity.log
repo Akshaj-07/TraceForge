@@ -1,0 +1,6 @@
+2026-01-15 09:02:00|asha|lab-01|LOGIN_FAILED|Invalid password
+2026-01-15 09:07:00|asha|lab-01|PRIVILEGE_GRANTED|Granted editor access
+2026-01-15 09:09:00|asha|lab-01|DATA_EXPORT|Exported a project list
+2026-01-15 09:08:00|ravi|lab-02|FILE_ACCESS_DENIED|Access denied on marks.txt
+2026-01-15 10:00:00|asha|lab-01|ACCOUNT_CREATED|Created a trainee account
+bad row for the validation demonstration

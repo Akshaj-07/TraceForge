@@ -5,7 +5,6 @@ import investigation.Investigation;
 import logs.LogEvent;
 import utils.DataTimeUtil;
 
-// DAO means Data Access Object. This class stores and reads log rows.
 public class LogEventDAO {
     public void save(Connection db, Investigation item) throws SQLException {
         String sql = "INSERT INTO log_events (case_id, position_no, event_time, user_name, host_name, "
@@ -35,7 +34,7 @@ public class LogEventDAO {
     }
 
     public void load(Connection db, Investigation item) throws SQLException {
-        String sql = "SELECT * FROM log_events WHERE case_id = ? ORDER BY position_no";
+        String sql = "SELECT * FROM log_events WHERE case_id = ? ORDER BY event_time, position_no";
         try (PreparedStatement query = db.prepareStatement(sql)) {
             query.setInt(1, item.id);
             try (ResultSet rows = query.executeQuery()) {
