@@ -17,7 +17,8 @@ public class EventCorrelator {
     private void flagEvents(List<LogEvent> timeline) {
         Map<String, List<LogEvent>> groups = new HashMap<>();
         for (LogEvent event : timeline) {
-            String key = event.user + "|" + event.host;
+            String key = event.user + "|" + event.host
+                    + (event.source.equals("Test Login System") ? "|live" : "|log");
             if (!groups.containsKey(key)) {
                 groups.put(key, new ArrayList<>());
             }
@@ -37,7 +38,8 @@ public class EventCorrelator {
             if (event.getFinding().isEmpty()) {
                 continue;
             }
-            String key = event.user + "|" + event.host;
+            String key = event.user + "|" + event.host
+                    + (event.source.equals("Test Login System") ? "|live" : "|log");
             Incident incident = latest.get(key);
             if (incident == null || event.time.isAfter(incident.getEnd().plusMinutes(10))) {
                 incident = new Incident(incidents.size() + 1, event.user, event.host,
